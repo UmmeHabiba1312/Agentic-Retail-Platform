@@ -760,6 +760,15 @@ export default {
       return auth.handler(request);
     }
 
+        const isAuthForm =
+      url.pathname === "/sign-in" || url.pathname === "/sign-up";
+
+    if (request.method === "POST" && isAuthForm) {
+      if (request.headers.get("origin") !== url.origin) {
+        return new Response("Forbidden", { status: 403 });
+      }
+    }
+
     if (url.pathname === "/sign-in") {
       if (request.method === "POST") return handleSignIn(request, auth);
 
