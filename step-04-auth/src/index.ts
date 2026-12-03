@@ -500,6 +500,8 @@ function htmlResponse(body: string, status = 200): Response {
     headers: {
       "content-type": "text/html; charset=utf-8",
       "cache-control": "no-store",
+      "content-security-policy": "frame-ancestors 'none'",
+      "x-frame-options": "DENY",
     },
   });
 }
