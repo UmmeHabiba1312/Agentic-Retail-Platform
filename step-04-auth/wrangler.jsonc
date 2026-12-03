@@ -1,0 +1,27 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"name": "learn-mcp-step-04",
+	"main": "src/index.ts",
+	"compatibility_date": "2026-12-02",
+	"observability": {
+		"enabled": true
+	},
+	"vars": {
+		// Empty means "derive from the request URL". Set this for a custom domain.
+		"BETTER_AUTH_URL": "https://learn-mcp-step-04.learn-mcp.workers.dev"
+	},
+	"kv_namespaces": [
+		{
+			"binding": "NOTES",
+			"id": "6c9f09dddd5f4c458066411cc7ad3bfe",
+		}
+	],
+	"d1_databases": [
+	{
+		"binding": "DB",
+		"database_name": "learn-mcp-auth-db",
+		"database_id": "2d8fa14d-276c-4711-90b5-043f9bc32581",
+		"migrations_dir": "migrations"
+	}
+]
+}
