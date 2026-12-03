@@ -1,4 +1,4 @@
-Live `/mcp` URL: TBD after the first deploy
+Live `/mcp` URL: https://learn-mcp-step-04.learn-mcp.workers.dev/mcp
 
 # Step 04 - Authorization with Better Auth and D1
 
@@ -111,7 +111,7 @@ Local results:
 2. Copy the returned `database_id` into `wrangler.jsonc`, replacing
    `REPLACE_WITH_YOUR_D1_DATABASE_ID`.
 
-3. Set the auth secret. `BETTER_AUTH_URL` can stay empty so the Worker derives
+3. Set the auth secret. BETTER_AUTH_URL is set to the deployed origin in wrangler.jsonc
    the origin from each request, or set it to the deployed URL.
 
    ```bash
@@ -180,6 +180,28 @@ checking the identity provider's published keys, issuer, audience and expiry,
 mapping its subject and email to a user and company, and then issuing our own
 token. Better Auth support for that flow still needs checking before building
 it.
+
+## Hardening done after first deploy
+
+- Reject cross-origin (or missing Origin) POSTs to /sign-in and /sign-up with 403
+- Auth pages send `frame-ancestors 'none'` and `X-Frame-Options: DENY`
+- Consent page shows the redirect host and mentions member-list access
+- Fixed a script syntax error on the consent page
+
+## Deploy problem and fix
+
+Deploy failed with `ZodLazy is not a constructor` although local tests passed.
+Reproduced with `wrangler dev`; fixed by importing from `zod/v4`.
+
+## Known limitations (planned hardening)
+
+- No rate limit on /sign-in and /sign-up
+- Open dynamic client registration; CIMD is preferred in MCP 2026-07-28 but is not enabled yet; support on Workers still needs checking.
+- No email verification
+- No company picker (one personal company assumed)
+- resourcesChanged notification is not tenant-scoped
+- No automated tests yet for the CSRF check and frame headers
+- Malformed sign-in/sign-up bodies return 500 instead of 400
 
 ## Submission checklist
 

@@ -556,13 +556,19 @@ ${error ? `<p class="error">${escapeHtml(error)}</p>` : ""}
 function consentPage(url: URL): string {
   const clientId = url.searchParams.get("client_id") ?? "This application";
   const scopes = url.searchParams.get("scope") ?? "profile";
+    const redirectUri = url.searchParams.get("redirect_uri");
+  const redirectHost =
+    redirectUri && URL.canParse(redirectUri)
+      ? new URL(redirectUri).host
+      : "unknown";
   const query = JSON.stringify(url.search.slice(1)).replace(/</g, "\\u003c");
   return page(
     "Authorize",
     `<h1>Connect ${escapeHtml(clientId)}</h1>
 <p>${escapeHtml(clientId)} is asking to use your Stockroom account.</p>
+<p>After you click Allow, you will be sent to: <strong>${escapeHtml(redirectHost)}</strong></p>
 <p class="muted">Requested scopes: ${escapeHtml(scopes)}</p>
-<p>The app will be able to list, read, create and delete notes in your personal company. It cannot see another company's data.</p>
+<p>The app will be able to list, read, create and delete your notes. If you are a company owner or admin, it can also read members' names and emails. It cannot see another company's data.</p>
 <button id="allow" type="button">Allow</button>
 <button id="deny" type="button">Deny</button>
 <p id="error" class="error"></p>
