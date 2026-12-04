@@ -6,7 +6,7 @@ Live `/mcp` URL: https://learn-mcp-step-05.learn-mcp.workers.dev/mcp
 
 - Copied the step-04 server into this folder and renamed the Worker to
   `learn-mcp-step-05`.
-- Kept Better Auth and D1 for sign-in data only.
+- Kept Better Auth and D1 for sign-in data only..
 - Removed the `NOTES` KV binding and the note tools, resources and prompt.
 - Added `@neondatabase/serverless` and `src/db.ts` for Neon queries.
 - Added numbered SQL migrations in `db/migrations/` and a migration runner in
