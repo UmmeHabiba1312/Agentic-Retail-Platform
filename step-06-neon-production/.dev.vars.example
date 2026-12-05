@@ -1,0 +1,19 @@
+BETTER_AUTH_SECRET=replace-with-a-long-random-secret
+BETTER_AUTH_URL=http://localhost:8787
+
+# Owner role: runs migrations and creates the connector role.
+# This is your Neon owner connection string for the dev branch.
+MIGRATION_CONNECTION_STRING=postgresql://owner:password@ep-example.neon.tech/neondb?sslmode=require
+
+# Least-privilege connector role: the Worker connects as this role through
+# Hyperdrive. The setup script (`npm run db:role`) turns it into a login role.
+CONNECTOR_CONNECTION_STRING=postgresql://stockroom_connector:password@ep-example.neon.tech/neondb?sslmode=require
+CONNECTOR_PASSWORD=replace-with-a-long-random-password
+
+# Point `wrangler dev` at the dev branch instead of the deployed Hyperdrive
+# config. Hyperdrive does the pooling in production; this is only for local runs.
+CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE=postgresql://stockroom_connector:password@ep-example.neon.tech/neondb?sslmode=require
+
+# Optional: company id for `npm run test:real-db`. The test is skipped when this
+# is empty. It must be an org_id that has data in the dev branch.
+# REAL_ORG_ID=
