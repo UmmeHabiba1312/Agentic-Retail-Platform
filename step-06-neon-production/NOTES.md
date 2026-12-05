@@ -95,4 +95,15 @@ npm run deploy
 - The matrix script cleans up the two temporary orgs it creates (`matrix-a-*`, `matrix-b-*`).
 
 
+## Planted bugs (all three caught, then restored)
+| Planted bug | Caught by |
+|---|---|
+| orders policy `WITH CHECK (true)` | `npm run db:matrix` |
+| `list_orders` SQL without `org_id = $1` | `test/tenant-sql.test.ts` (static check) |
+| query outside `forTenant` | `test/stateless.test.ts` (pg mock) |
+
+Limits: the static check needs only one `org_id = $1` per query, so it does not prove every subquery is filtered. The last two are caught by unit tests, not by the data matrix script.
+
+
+
 pg-cloudflare emits "This socket has been closed" after client.end() (node-postgres #3805). createClient() attaches an error listener that logs it; failed queries still reject.
