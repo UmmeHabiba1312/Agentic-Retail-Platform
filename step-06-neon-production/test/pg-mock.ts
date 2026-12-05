@@ -109,6 +109,7 @@ const results: Record<string, Row[]> = {
 
 export class Client {
   on() {}
+  private tenant: string | null = null;
   constructor(_config?: { connectionString?: string }) {}
 
   async connect(): Promise<void> {
@@ -128,14 +129,14 @@ export class Client {
     }
 
     if (sql === "SELECT set_config('app.tenant_id', $1, true)") {
-      current.tenant = String(params[0] ?? "");
+      this.tenant = String(params[0] ?? "");
       return { rows: [] as Row[], rowCount: 0 };
     }
 
     if (!current.connected) {
       throw new Error("pg mock: query before connect()");
     }
-    if (current.tenant === null) {
+    if (this.tenant === null) {
       throw new Error("pg mock: business query without a tenant");
     }
 
@@ -143,7 +144,7 @@ export class Client {
     if (
       typeof first === "string" &&
       first.startsWith("test-org-") &&
-      first !== current.tenant
+      first !== this.tenant
     ) {
       // Stand in for row-level security: another company's rows are invisible.
       return { rows: [] as Row[], rowCount: 0 };
