@@ -1,4 +1,4 @@
-Live `/mcp` URL: <!-- set after `npm run deploy` -->
+Live `/mcp` URL: https://learn-mcp-step-06.learn-mcp.workers.dev/mcp
 
 # Step 06 - Production Data Tools on Neon (Hyperdrive, RLS, writes)
 
@@ -22,11 +22,10 @@ Live `/mcp` URL: <!-- set after `npm run deploy` -->
 - Unit tests (`npm test`) replace `pg` with `test/pg-mock.ts` through a Vite alias in `vitest.config.ts`. The mock answers the exact SQL the tools run, records the tenant set by `forTenant`, and returns no rows when a query asks for another `test-org-*` company. No `TEST_QUERY_RESULTS` binding or fake result map remains in `src/db.ts` or the Worker config.
 - Real-database test (`npm run test:real-db`) runs the Worker against the dev branch when `REAL_ORG_ID` and `.dev.vars` (or `REAL_DB_CONNECTION_STRING`) are present. It calls every tool as that company, creates one order, and deletes it again. Without those values it is skipped.
 
-## Neon branches (one per step, as per bootcamp rules)
+## Neon branches
 
-From step 6 onward the intended workflow is: **use your step-06 branch** as the production-like branch for this step, **create a dev branch from it** for local work, and point Hyperdrive + `.dev.vars` at the dev branch for `wrangler dev`. Earlier steps keep their own branches live.
-
-Record the exact branch names/URLs in this section once created (do not commit secrets).
+- `step-06` (production): used by Hyperdrive and the deployed Worker.
+- `dev-06` (child of step-06): used by local scripts and tests through `.dev.vars`.
 
 ## Roles (owner vs connector)
 
@@ -43,11 +42,9 @@ Record the exact branch names/URLs in this section once created (do not commit s
 
 2. Put the returned `id` into `wrangler.jsonc` under `hyperdrive` (replacing the placeholder).
 
-3. For local `wrangler dev` and `npm run test:real-db`, set `CLOUDFLARE_HYPERDRIVE_LOCAL_CONNECTION_STRING_HYPERDRIVE` in `.dev.vars` to the **dev branch** connector connection string, so local experiments never write to the step-06 branch.
+3. `npm run test:real-db` uses `CONNECTOR_CONNECTION_STRING` from `.dev.vars`, which must point to the dev branch so tests never write to step-06.
 
 4. In production, set secrets/bindings as needed (the Hyperdrive binding is the routing path in Workers). Also ensure `BETTER_AUTH_SECRET` and any auth secrets are set via `wrangler secret put` as in earlier steps.
-
-Note: I did not create the Hyperdrive config or Neon branches in this repo; those are external Cloudflare/Neon actions you must complete.
 
 ## Commands
 
@@ -65,28 +62,28 @@ npm run db:matrix         # uses CONNECTOR_CONNECTION_STRING; run after migratio
 npm run deploy
 ```
 
-## Lesson 19.12: which planted bug is caught, and by what
+## Lesson 19.12: planted bugs
 
-`npm run db:matrix` is a database-level test. It connects as `stockroom_connector`, sets one company per transaction, and runs its own SQL against every business table. It never invokes the MCP tools, so it can prove the schema and policies are sound but cannot see the application's call sites.
+Each bug was planted, seen to fail, then restored.
 
-1. **Remove `WHERE org_id = $1` from a query in `src/queries.ts`.** **Not caught** by `npm run db:matrix`, because the matrix runs its own SQL, not the app's query constants. It is also not caught by `npm run test:real-db` as written: that test calls every tool only as company A and does not compare the result with company B. To catch this, add a tool-level cross-tenant test that seeds a row for company B, calls the affected tool as company A, and fails if any company B row appears. (The matrix's own cross-tenant checks would catch the same mistake only if the broken query were copied into `data-matrix.mjs`.)
-2. **Drop `WITH CHECK` from one policy in `0005_row_level_security.sql`.** **Caught** by `npm run db:matrix`. Its wrong-company `INSERT` expects SQLSTATE `42501`; without `WITH CHECK` the insert succeeds, so the matrix prints FAIL. The cross-tenant `UPDATE`/`DELETE` checks also fail, because `WITH CHECK` is what rejects a write that changes `org_id`.
-3. **Move one query outside `forTenant` in `src/index.ts`.** **Not caught** by `npm run db:matrix`, which cannot see where the app calls a query. It is also not reliably caught by `npm run test:real-db` as written: a business query outside `forTenant` has no `app.tenant_id`, so RLS fails closed and the tool returns an empty result, which the test treats as success. Catch it with a tool-level test that asserts company A still receives its own seeded rows, or by inspecting every `q.query` call to confirm it is inside a `forTenant` callback.
+| Planted bug | Caught by |
+|---|---|
+| orders policy `WITH CHECK (true)` | `npm run db:matrix` |
+| `list_orders` SQL without `org_id = $1` | `npm test` (`test/tenant-sql.test.ts`, static check) |
+| `list_orders` query outside `forTenant` | `npm test` (`test/stateless.test.ts`, pg mock) |
 
-**Bottom line:** of the three planted bugs, only the missing `WITH CHECK` is caught by `npm run db:matrix`. Bugs 1 and 3 need a tool-level cross-tenant test that asserts positive results for the right company as well as the absence of the other company's rows. Do not check the README's "caught each planted bug" box until that test exists or those two bugs are verified by inspection.
+Limits: only the first is caught by the data matrix script, which never calls the tools. The static check needs just one `org_id = $1` per query, so it does not prove every subquery is filtered.
 
-## Verification checklist (fill after your deploy)
+## Verification
 
-- [ ] `npm run typecheck` passes
-- [ ] `npm test` passes
-- [ ] `npm run test:real-db` passes for `REAL_ORG_ID` on the dev branch (optional but recommended)
-- [ ] Migrations applied to the step-06 branch (and the dev branch) with the owner role; `0005_row_level_security.sql` applied
-- [ ] Connector role password set (`db:role`) on both branches; Hyperdrive created for the step-06 branch with caching disabled and bound
-- [ ] `db:matrix` passes on a branch that has the schema and test data set up
-- [ ] The three planted bugs from lesson 19.12 were tried; the missing `WITH CHECK` was caught, and the other two were verified with a tool-level cross-tenant test or by inspection (see "Lesson 19.12" below)
-- [ ] Live `/mcp` URL: <!-- paste here -->
-- [ ] Tested in Claude (screenshots noted in PR/notes context as `claude.png`)
-- [ ] Tested in ChatGPT (screenshots `chatgpt.png`)
+- [x] `npm run typecheck` and `npm test` (35 tests) pass
+- [x] `npm run test:real-db` passes on the dev branch
+- [x] `0005_row_level_security.sql` applied and connector role set on dev-06 and step-06
+- [x] `npm run db:matrix` passes on dev-06 and step-06
+- [x] Hyperdrive (caching disabled) bound to the step-06 branch
+- [x] Three planted bugs caught (see above)
+- [x] Deployed; unauthenticated `/mcp` returns 401
+- [x] Tested in Claude (`claude.png`) and ChatGPT (`chatgpt.png`)
 
 ## Notes / caveats
 
@@ -95,15 +92,10 @@ npm run deploy
 - The matrix script cleans up the two temporary orgs it creates (`matrix-a-*`, `matrix-b-*`).
 
 
-## Planted bugs (all three caught, then restored)
-| Planted bug | Caught by |
-|---|---|
-| orders policy `WITH CHECK (true)` | `npm run db:matrix` |
-| `list_orders` SQL without `org_id = $1` | `test/tenant-sql.test.ts` (static check) |
-| query outside `forTenant` | `test/stateless.test.ts` (pg mock) |
-
-Limits: the static check needs only one `org_id = $1` per query, so it does not prove every subquery is filtered. The last two are caught by unit tests, not by the data matrix script.
-
-
+## pg-cloudflare close error
 
 pg-cloudflare emits "This socket has been closed" after client.end() (node-postgres #3805). createClient() attaches an error listener that logs it; failed queries still reject.
+
+## Known limitations
+- `create_order` has no idempotency key, so a retried call can create a duplicate order.
+- List results have no server-side page total; a model adding rows itself can get the sum wrong.
